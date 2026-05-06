@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>JARVIS ULTRA</title>
+
+<style>
+body{
+  margin:0;
+  background:black;
+  overflow:hidden;
+  font-family:Arial;
+  color:#00f0ff;
+}
+
+/* TEXT */
+#text{
+  position:absolute;
+  top:20px;
+  width:100%;
+  text-align:center;
+  font-size:22px;
+}
+
+/* CORE */
+.core{
+  position:absolute;
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+  width:120px;
+  height:120px;
+  border-radius:50%;
+  background:radial-gradient(circle,#00f0ff 0%,transparent 70%);
+  box-shadow:0 0 80px #00f0ff;
+}
+
+/* INNER RING */
+.ring1{
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:200px;
+  height:200px;
+  border:2px solid #00f0ff;
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  animation:rotate 3s linear infinite;
+}
+
+/* OUTER RING */
+.ring2{
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:300px;
+  height:300px;
+  border:2px dashed #00f0ff;
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  animation:rotateRev 5s linear infinite;
+}
+
+/* EXTRA RING */
+.ring3{
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:380px;
+  height:380px;
+  border-radius:50%;
+  border:1px solid rgba(0,240,255,0.3);
+  transform:translate(-50%,-50%);
+}
+
+/* SCAN LINE */
+.scan{
+  position:absolute;
+  width:100%;
+  height:2px;
+  background:#00f0ff;
+  top:40%;
+  animation:scan 2s infinite;
+}
+
+/* PARTICLES */
+.particle{
+  position:absolute;
+  width:4px;
+  height:4px;
+  background:#00f0ff;
+  border-radius:50%;
+  box-shadow:0 0 10px #00f0ff;
+  animation:float 6s linear infinite;
+}
+
+/* FRAME */
+#frame{
+  position:absolute;
+  right:20px;
+  bottom:20px;
+  width:420px;
+  height:260px;
+  border:1px solid #00f0ff;
+}
+
+/* BUTTON */
+button{
+  position:absolute;
+  bottom:20px;
+  left:50%;
+  transform:translateX(-50%);
+  padding:10px 20px;
+  background:black;
+  color:#00f0ff;
+  border:1px solid #00f0ff;
+  cursor:pointer;
+}
+
+/* ANIMATIONS */
+@keyframes rotate{
+  from{transform:translate(-50%,-50%) rotate(0deg);}
+  to{transform:translate(-50%,-50%) rotate(360deg);}
+}
+
+@keyframes rotateRev{
+  from{transform:translate(-50%,-50%) rotate(360deg);}
+  to{transform:translate(-50%,-50%) rotate(0deg);}
+}
+
+@keyframes scan{
+  0%{top:30%;}
+  50%{top:70%;}
+  100%{top:30%;}
+}
+
+@keyframes float{
+  from{transform:translateY(0);}
+  to{transform:translateY(-200px); opacity:0;}
+}
+</style>
+</head>
+
+<body>
+
+<h1 id="text">JARVIS OFFLINE</h1>
+
+<div class="ring3"></div>
+<div class="ring2"></div>
+<div class="ring1"></div>
+<div class="core"></div>
+<div class="scan"></div>
+
+<button onclick="startSystem()">START</button>
+
+<iframe id="frame"></iframe>
+
+<audio id="bg" loop>
+<source src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_6c6a8c66a1.mp3">
+</audio>
+
+<script>
+
+// PARTICLES
+for(let i=0;i<20;i++){
+  let p=document.createElement("div");
+  p.className="particle";
+  p.style.left=Math.random()*100+"%";
+  p.style.top=Math.random()*100+"%";
+  p.style.animationDelay=Math.random()*5+"s";
+  document.body.appendChild(p);
+}
+
+// SPEAK
+function speak(t){
+  speechSynthesis.cancel();
+  let s=new SpeechSynthesisUtterance(t);
+  speechSynthesis.speak(s);
+}
+
+// AI
+async function askAI(q){
+  let r=await fetch("https://api.affiliateplus.xyz/api/chatbot?message="+encodeURIComponent(q));
+  let d=await r.json();
+  return d.message;
+}
+
+// HANDLE
+function handle(cmd){
+  document.getElementById("text").innerText=cmd;
+  cmd=cmd.toLowerCase();
+
+  // FAST COMMANDS
+  if(cmd.includes("hello")) return speak("Hello boss");
+
+  if(cmd.includes("time")){
+    return speak(new Date().toLocaleTimeString());
+  }
+
+  if(cmd.includes("open chatgpt")){
+    speak("Opening");
+    window.location.href="https://chat.openai.com";
+  }
+
+  if(cmd.includes("open")){
+    let s=cmd.replace("open","").trim().replace(/\s+/g,"");
+    if(!s.includes(".")) s+=".com";
+    return window.location.href="https://"+s;
+  }
+
+  if(cmd.includes("video")){
+    let q=cmd.replace("video","").trim();
+    document.getElementById("frame").src=
+    "https://www.youtube.com/embed?listType=search&list="+encodeURIComponent(q);
+    return;
+  }
+
+  if(cmd.includes("image")){
+    let q=cmd.replace("image","").trim();
+    document.getElementById("frame").src=
+    "https://image.pollinations.ai/prompt/"+encodeURIComponent(q);
+    return;
+  }
+
+  // AI ONLY WHEN NEEDED
+  askAI(cmd).then(a=>{
+    speak(a);
+    document.getElementById("text").innerText=a;
+  });
+}
+
+// START
+function startSystem(){
+  document.getElementById("bg").play();
+  speak("Jarvis online");
+  startJarvis();
+}
+
+// LISTEN
+function startJarvis(){
+  const rec=new (window.SpeechRecognition||window.webkitSpeechRecognition)();
+  rec.continuous=true;
+
+  rec.onresult=e=>{
+    let c=e.results[e.results.length-1][0].transcript;
+    handle(c);
+  };
+
+  rec.onend=()=>startJarvis();
+  rec.start();
+}
+
+</script>
+
+</body>
+</html>
